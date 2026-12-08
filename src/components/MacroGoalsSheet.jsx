@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { DEFAULT_MACRO_TARGETS } from '../lib/store.js';
 
 const KIND_META = {
-  training: { label: 'Training', sub: 'Mon · Wed · Thu · Fri', color: 'emerald' },
-  rest: { label: 'Rest', sub: 'Tue · Sun', color: 'sky' },
-  optional: { label: 'Optional', sub: 'Sat', color: 'amber' },
+  training: { label: 'Training', sub: 'Workout days', color: 'emerald' },
+  rest: { label: 'Rest', sub: 'Recovery days', color: 'sky' },
+  optional: { label: 'Optional', sub: 'Light / active recovery', color: 'amber' },
 };
 
 const ACCENT_TEXT = {

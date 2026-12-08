@@ -12,6 +12,7 @@ const DEFAULT_STATE = {
   foods: {},
   workouts: {},
   customFoods: [],
+  dayTypes: {},
   macroTargets: DEFAULT_MACRO_TARGETS,
   body: {
     measurements: {},
@@ -106,6 +107,15 @@ export function useStore() {
     });
   }, []);
 
+  const setDayType = useCallback((dateKey, kind) => {
+    setState((s) => {
+      const next = { ...(s.dayTypes || {}) };
+      if (kind) next[dateKey] = kind;
+      else delete next[dateKey];
+      return { ...s, dayTypes: next };
+    });
+  }, []);
+
   const addCustomFood = useCallback((food) => {
     setState((s) => ({ ...s, customFoods: [food, ...s.customFoods] }));
   }, []);
@@ -192,6 +202,7 @@ export function useStore() {
     removeFood,
     setWorkout,
     removeWorkout,
+    setDayType,
     addCustomFood,
     removeCustomFood,
     setMeasurement,

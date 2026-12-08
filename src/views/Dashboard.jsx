@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useUser } from '@clerk/clerk-react';
-import { dayKind, targetForState, todayKey, sumMacros, clampPct } from '../lib/utils.js';
+import { dayKindFor, isDayKindSet, targetForState, todayKey, sumMacros, clampPct } from '../lib/utils.js';
 import { useWeather } from '../lib/weather.js';
 import BodyChart from '../components/BodyChart.jsx';
 import MacroChart from '../components/MacroChart.jsx';
@@ -8,10 +8,10 @@ import RangeSelector from '../components/RangeSelector.jsx';
 import MacroGoalsSheet from '../components/MacroGoalsSheet.jsx';
 
 export default function Dashboard({ store, now }) {
-  const dow = now.getDay();
   const key = todayKey(now);
-  const target = targetForState(store.state, dow);
-  const kind = dayKind(dow);
+  const target = targetForState(store.state, key);
+  const kind = dayKindFor(store.state, key);
+  const kindSet = isDayKindSet(store.state, key);
   const [goalsOpen, setGoalsOpen] = useState(false);
   const { user } = useUser();
   const weather = useWeather();
@@ -59,7 +59,7 @@ export default function Dashboard({ store, now }) {
         )}
       </section>
 
-      <DayBadge kind={kind} />
+      <DayTypePicker kind={kind} isSet={kindSet} onChange={(k) => store.setDayType(key, k)} />
 
       <section className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-4 shadow-sm">
         <div className="flex items-baseline justify-between mb-3 gap-3">
@@ -199,18 +199,38 @@ export default function Dashboard({ store, now }) {
   );
 }
 
-function DayBadge({ kind }) {
-  const styles = {
-    training: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 ring-emerald-200 dark:ring-emerald-900',
-    rest: 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 ring-sky-200 dark:ring-sky-900',
-    optional: 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 ring-amber-200 dark:ring-amber-900',
-  };
-  const labels = { training: 'Training day', rest: 'Rest day', optional: 'Optional day' };
+function DayTypePicker({ kind, isSet, onChange }) {
+  const options = [
+    { kind: 'training', label: 'Training', active: 'bg-emerald-600 text-white border-emerald-600' },
+    { kind: 'rest', label: 'Rest', active: 'bg-sky-600 text-white border-sky-600' },
+    { kind: 'optional', label: 'Optional', active: 'bg-amber-500 text-white border-amber-500' },
+  ];
   return (
-    <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium ring-1 ${styles[kind]}`}>
-      <span className="size-2 rounded-full bg-current" />
-      {labels[kind]}
-    </div>
+    <section>
+      <div className="flex items-baseline justify-between mb-1.5">
+        <span className="text-xs uppercase tracking-wide text-neutral-500 dark:text-neutral-400">Today is a</span>
+        {!isSet && (
+          <span className="text-[11px] text-neutral-400 dark:text-neutral-500">auto — tap to set</span>
+        )}
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {options.map((o) => (
+          <button
+            key={o.kind}
+            type="button"
+            onClick={() => onChange(isSet && kind === o.kind ? null : o.kind)}
+            className={
+              'py-2 rounded-lg text-sm font-medium transition active:scale-95 border ' +
+              (kind === o.kind
+                ? o.active + (isSet ? '' : ' opacity-60')
+                : 'bg-neutral-50 dark:bg-neutral-800/60 border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200')
+            }
+          >
+            {o.label} day
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 

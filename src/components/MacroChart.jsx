@@ -15,7 +15,7 @@ export default function MacroChart({
       const key = todayKey(d);
       const entries = state.foods?.[key] || [];
       const totals = sumMacros(entries);
-      const target = targetForState(state, d.getDay());
+      const target = targetForState(state, key);
       return {
         date: d,
         value: totals[metric] || 0,
