@@ -189,6 +189,7 @@ function isStateEmpty(state) {
   if (!state) return true;
   if (Object.keys(state.foods || {}).length > 0) return false;
   if (Object.keys(state.workouts || {}).length > 0) return false;
+  if (Object.keys(state.dayTypes || {}).length > 0) return false;
   if ((state.customFoods || []).length > 0) return false;
   if (Object.keys(state.body?.measurements || {}).length > 0) return false;
   return true;
@@ -199,6 +200,7 @@ function scoreState(state) {
   return (
     Object.keys(state.foods || {}).length +
     Object.keys(state.workouts || {}).length +
+    Object.keys(state.dayTypes || {}).length +
     (state.customFoods || []).length +
     Object.keys(state.body?.measurements || {}).length
   );

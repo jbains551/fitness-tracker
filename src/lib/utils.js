@@ -1,33 +1,28 @@
-export const TRAINING_DAYS = [1, 3, 4, 5];
-export const REST_DAYS = [0, 2];
-export const OPTIONAL_DAYS = [6];
+export const DAY_KINDS = ['training', 'rest', 'optional'];
 
-export const TRAINING_TARGET = { cal: 2500, p: 170, c: 220, f: 65 };
-export const REST_TARGET = { cal: 2200, p: 170, c: 150, f: 70 };
-export const OPTIONAL_TARGET = { cal: 2400, p: 170, c: 180, f: 70 };
+const FALLBACK_TARGETS = {
+  training: { cal: 2500, p: 170, c: 220, f: 65 },
+  rest: { cal: 2200, p: 170, c: 150, f: 70 },
+  optional: { cal: 2400, p: 170, c: 180, f: 70 },
+};
 
-export function dayKind(dow) {
-  if (TRAINING_DAYS.includes(dow)) return 'training';
-  if (OPTIONAL_DAYS.includes(dow)) return 'optional';
+// Day type is set manually per date. If it hasn't been set, infer it from the
+// logged workout (a non-rest workout means training); otherwise it's a rest day.
+export function dayKindFor(state, dateKey) {
+  const set = state?.dayTypes?.[dateKey];
+  if (DAY_KINDS.includes(set)) return set;
+  const w = state?.workouts?.[dateKey];
+  if (w && w.type !== 'Rest' && (w.duration || 0) > 0) return 'training';
   return 'rest';
 }
 
-export function targetFor(dow) {
-  const kind = dayKind(dow);
-  if (kind === 'training') return TRAINING_TARGET;
-  if (kind === 'optional') return OPTIONAL_TARGET;
-  return REST_TARGET;
+export function isDayKindSet(state, dateKey) {
+  return DAY_KINDS.includes(state?.dayTypes?.[dateKey]);
 }
 
-export function targetForState(state, dow) {
-  const kind = dayKind(dow);
-  const t = state?.macroTargets?.[kind];
-  if (t) return t;
-  return targetFor(dow);
-}
-
-export function isTrainingDay(dow) {
-  return TRAINING_DAYS.includes(dow);
+export function targetForState(state, dateKey) {
+  const kind = dayKindFor(state, dateKey);
+  return state?.macroTargets?.[kind] || FALLBACK_TARGETS[kind];
 }
 
 export function todayKey(d = new Date()) {
