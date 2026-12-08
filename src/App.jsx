@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { UserButton } from '@clerk/clerk-react';
+import { UserButton, useAuth } from '@clerk/clerk-react';
 import { useStore, useTheme } from './lib/store.js';
 import { useSync } from './lib/sync.js';
 import Dashboard from './views/Dashboard.jsx';
@@ -18,8 +18,15 @@ const TABS = [
   { id: 'ask', label: 'Ask', icon: AskIcon },
 ];
 
+// Remount the whole app per account so no state carries across users.
 export default function App() {
-  const store = useStore();
+  const { userId } = useAuth();
+  if (!userId) return null;
+  return <UserApp key={userId} userId={userId} />;
+}
+
+function UserApp({ userId }) {
+  const store = useStore(userId);
   const { theme, toggle } = useTheme();
   const sync = useSync({ store });
   // Home-screen shortcuts deep-link via ?open=… (e.g. the "Log meal from photo"

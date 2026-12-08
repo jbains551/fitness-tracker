@@ -3,7 +3,7 @@ import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
 import { useAuth } from '@clerk/clerk-react';
 
-const STORAGE_KEY = 'ft_ask_messages_v1';
+const STORAGE_PREFIX = 'ft_ask_messages_v1';
 
 const SUGGESTIONS = [
   'Best foods to break a long Zone 2 plateau?',
@@ -12,9 +12,10 @@ const SUGGESTIONS = [
   'Sleep tips for someone who lifts late at night?',
 ];
 
-function loadMessages() {
+function loadMessages(key) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    localStorage.removeItem(STORAGE_PREFIX); // old shared, unscoped history
+    const raw = localStorage.getItem(key);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -23,26 +24,32 @@ function loadMessages() {
   }
 }
 
-function saveMessages(messages) {
+function saveMessages(key, messages) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+    localStorage.setItem(key, JSON.stringify(messages));
   } catch {}
 }
 
 export default function Ask() {
-  const { getToken } = useAuth();
+  const { getToken, userId } = useAuth();
+  const storageKey = `${STORAGE_PREFIX}:${userId}`;
   const [input, setInput] = useState('');
-  const [initial] = useState(loadMessages);
+  const [initial] = useState(() => loadMessages(storageKey));
 
   const { messages, sendMessage, status, error, setMessages, stop } = useChat({
     transport: new DefaultChatTransport({
       api: '/api/ask',
       fetch: async (url, init) => {
         const token = await getToken();
-        return fetch(url, {
+        const res = await fetch(url, {
           ...init,
           headers: { ...(init?.headers || {}), authorization: `Bearer ${token}` },
         });
+        if (res.status === 429) {
+          const b = await res.json().catch(() => ({}));
+          throw new Error(b.error || 'Daily limit reached. Try again tomorrow.');
+        }
+        return res;
       },
     }),
     messages: initial,
@@ -51,8 +58,8 @@ export default function Ask() {
   const scrollRef = useRef(null);
 
   useEffect(() => {
-    saveMessages(messages);
-  }, [messages]);
+    saveMessages(storageKey, messages);
+  }, [storageKey, messages]);
 
   useEffect(() => {
     scrollRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
