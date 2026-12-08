@@ -6,6 +6,7 @@ import BodyChart from '../components/BodyChart.jsx';
 import MacroChart from '../components/MacroChart.jsx';
 import RangeSelector from '../components/RangeSelector.jsx';
 import MacroGoalsSheet from '../components/MacroGoalsSheet.jsx';
+import { DEFAULT_MACRO_TARGETS } from '../lib/store.js';
 
 export default function Dashboard({ store, now }) {
   const key = todayKey(now);
@@ -13,6 +14,9 @@ export default function Dashboard({ store, now }) {
   const kind = dayKindFor(store.state, key);
   const kindSet = isDayKindSet(store.state, key);
   const [goalsOpen, setGoalsOpen] = useState(false);
+  const usingDefaultGoals =
+    !store.state.macroTargetsSet &&
+    JSON.stringify(store.state.macroTargets) === JSON.stringify(DEFAULT_MACRO_TARGETS);
   const { user } = useUser();
   const weather = useWeather();
 
@@ -58,6 +62,19 @@ export default function Dashboard({ store, now }) {
           </p>
         )}
       </section>
+
+      {usingDefaultGoals && (
+        <button
+          type="button"
+          onClick={() => setGoalsOpen(true)}
+          className="w-full text-left rounded-2xl p-4 bg-emerald-50 dark:bg-emerald-950/40 ring-1 ring-emerald-200 dark:ring-emerald-900"
+        >
+          <p className="font-semibold text-emerald-800 dark:text-emerald-200">Set your macro goals</p>
+          <p className="text-xs text-emerald-700/80 dark:text-emerald-300/80 mt-0.5">
+            You're on starter targets. Tap to set calories, protein, carbs and fat for training, rest and optional days.
+          </p>
+        </button>
+      )}
 
       <DayTypePicker kind={kind} isSet={kindSet} onChange={(k) => store.setDayType(key, k)} />
 

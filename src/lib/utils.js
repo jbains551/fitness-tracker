@@ -1,10 +1,6 @@
-export const DAY_KINDS = ['training', 'rest', 'optional'];
+import { DEFAULT_MACRO_TARGETS } from './store.js';
 
-const FALLBACK_TARGETS = {
-  training: { cal: 2500, p: 170, c: 220, f: 65 },
-  rest: { cal: 2200, p: 170, c: 150, f: 70 },
-  optional: { cal: 2400, p: 170, c: 180, f: 70 },
-};
+export const DAY_KINDS = ['training', 'rest', 'optional'];
 
 // Day type is set manually per date. If it hasn't been set, infer it from the
 // logged workout (a non-rest workout means training); otherwise it's a rest day.
@@ -22,7 +18,7 @@ export function isDayKindSet(state, dateKey) {
 
 export function targetForState(state, dateKey) {
   const kind = dayKindFor(state, dateKey);
-  return state?.macroTargets?.[kind] || FALLBACK_TARGETS[kind];
+  return state?.macroTargets?.[kind] || DEFAULT_MACRO_TARGETS[kind];
 }
 
 export function todayKey(d = new Date()) {

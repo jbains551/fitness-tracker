@@ -1,7 +1,8 @@
-import { StrictMode } from 'react';
+import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ClerkProvider, SignedIn, SignedOut, SignIn } from '@clerk/clerk-react';
 import App from './App.jsx';
+import { clearLocalUserData } from './lib/store.js';
 import './index.css';
 
 const CLERK_PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
@@ -31,6 +32,7 @@ function Root() {
         <App />
       </SignedIn>
       <SignedOut>
+        <ClearLocalData />
         <div className="min-h-full flex items-center justify-center p-4">
           <SignIn
             routing="hash"
@@ -42,6 +44,15 @@ function Root() {
       </SignedOut>
     </ClerkProvider>
   );
+}
+
+// Rendered only while signed out: removes any cached user data so the next
+// person to sign in on this browser can't see or inherit it.
+function ClearLocalData() {
+  useEffect(() => {
+    clearLocalUserData();
+  }, []);
+  return null;
 }
 
 createRoot(document.getElementById('root')).render(

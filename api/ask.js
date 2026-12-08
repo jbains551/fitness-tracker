@@ -1,5 +1,6 @@
 import { streamText, convertToModelMessages } from 'ai';
 import { getUserIdFromRequest } from './_clerk.js';
+import { checkDailyLimit, limitFromEnv, sendLimited } from './_ratelimit.js';
 
 export const config = { runtime: 'nodejs' };
 
@@ -37,6 +38,12 @@ export default async function handler(req, res) {
 
   if (!Array.isArray(messages) || messages.length === 0) {
     res.status(400).json({ error: 'messages required' });
+    return;
+  }
+
+  const limit = await checkDailyLimit(userId, 'ask', limitFromEnv('AI_ASK_DAILY_LIMIT', 50));
+  if (!limit.ok) {
+    sendLimited(res, limit, 'questions');
     return;
   }
 

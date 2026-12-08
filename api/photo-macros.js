@@ -1,5 +1,6 @@
 import { generateObject, jsonSchema } from 'ai';
 import { getUserIdFromRequest } from './_clerk.js';
+import { checkDailyLimit, limitFromEnv, sendLimited } from './_ratelimit.js';
 
 export const config = { runtime: 'nodejs' };
 
@@ -69,6 +70,12 @@ export default async function handler(req, res) {
 
   if (typeof image !== 'string' || !image.startsWith('data:image/')) {
     res.status(400).json({ error: 'image required (data URL)' });
+    return;
+  }
+
+  const limit = await checkDailyLimit(userId, 'photo', limitFromEnv('AI_PHOTO_DAILY_LIMIT', 20));
+  if (!limit.ok) {
+    sendLimited(res, limit, 'photo scans');
     return;
   }
 

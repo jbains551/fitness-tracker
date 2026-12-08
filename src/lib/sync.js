@@ -84,8 +84,9 @@ export function useSync({ store }) {
       } catch {}
     }
 
-    const localState = !isStateEmpty(stateRef.current) ? stateRef.current : null;
-    const winner = pickRicherState(localState, legacyState);
+    // Only the legacy server-side token is migrated. Local browser data is never
+    // imported into an account: it may belong to whoever used this browser before.
+    const winner = legacyState && !isStateEmpty(legacyState) ? legacyState : null;
 
     localStorage.setItem(migratedKey, String(Date.now()));
     if (legacyToken) localStorage.removeItem(LEGACY_TOKEN_KEY);
@@ -193,22 +194,4 @@ function isStateEmpty(state) {
   if ((state.customFoods || []).length > 0) return false;
   if (Object.keys(state.body?.measurements || {}).length > 0) return false;
   return true;
-}
-
-function scoreState(state) {
-  if (!state) return -1;
-  return (
-    Object.keys(state.foods || {}).length +
-    Object.keys(state.workouts || {}).length +
-    Object.keys(state.dayTypes || {}).length +
-    (state.customFoods || []).length +
-    Object.keys(state.body?.measurements || {}).length
-  );
-}
-
-function pickRicherState(a, b) {
-  if (!a && !b) return null;
-  if (!a) return b;
-  if (!b) return a;
-  return scoreState(a) >= scoreState(b) ? a : b;
 }

@@ -1,12 +1,35 @@
 import { useEffect, useState, useCallback } from 'react';
 
-const KEY = 'ft_state_v1';
+const KEY_PREFIX = 'ft_state_v1';
+// Pre-multi-user builds stored everything under one shared key. It can't be
+// attributed to any account, so it is discarded (signed-in users get their data
+// from the server on load).
+const LEGACY_SHARED_KEY = 'ft_state_v1';
 
+export function stateKeyFor(userId) {
+  return `${KEY_PREFIX}:${userId}`;
+}
+
+// Neutral starting goals for new users; everyone is prompted to set their own.
 export const DEFAULT_MACRO_TARGETS = {
-  training: { cal: 2500, p: 170, c: 220, f: 65 },
-  rest: { cal: 2200, p: 170, c: 150, f: 70 },
-  optional: { cal: 2400, p: 170, c: 180, f: 70 },
+  training: { cal: 2200, p: 150, c: 230, f: 70 },
+  rest: { cal: 1900, p: 150, c: 170, f: 65 },
+  optional: { cal: 2050, p: 150, c: 200, f: 68 },
 };
+
+// Removes every locally cached copy of user data from this browser.
+export function clearLocalUserData() {
+  try {
+    const doomed = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith(KEY_PREFIX) || k.startsWith('ft_ask_messages_v1') || k === 'ft_sync_token')) {
+        doomed.push(k);
+      }
+    }
+    doomed.forEach((k) => localStorage.removeItem(k));
+  } catch {}
+}
 
 const DEFAULT_STATE = {
   foods: {},
@@ -45,9 +68,10 @@ function ensureBody(s) {
   };
 }
 
-function load() {
+function load(key) {
   try {
-    const raw = localStorage.getItem(KEY);
+    localStorage.removeItem(LEGACY_SHARED_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return { ...DEFAULT_STATE };
     const parsed = JSON.parse(raw);
     return ensureMacros(ensureBody({ ...DEFAULT_STATE, ...parsed }));
@@ -56,18 +80,19 @@ function load() {
   }
 }
 
-function save(state) {
+function save(key, state) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    localStorage.setItem(key, JSON.stringify(state));
   } catch {}
 }
 
-export function useStore() {
-  const [state, setState] = useState(load);
+export function useStore(userId) {
+  const key = stateKeyFor(userId);
+  const [state, setState] = useState(() => load(key));
 
   useEffect(() => {
-    save(state);
-  }, [state]);
+    save(key, state);
+  }, [key, state]);
 
   const addFood = useCallback((dateKey, entry) => {
     setState((s) => ({
@@ -184,6 +209,7 @@ export function useStore() {
   const setMacroTargets = useCallback((next) => {
     setState((s) => ({
       ...s,
+      macroTargetsSet: true,
       macroTargets: {
         training: { ...DEFAULT_MACRO_TARGETS.training, ...(next.training || s.macroTargets?.training || {}) },
         rest: { ...DEFAULT_MACRO_TARGETS.rest, ...(next.rest || s.macroTargets?.rest || {}) },
