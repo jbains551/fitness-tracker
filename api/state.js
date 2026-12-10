@@ -1,5 +1,5 @@
 import { Redis } from '@upstash/redis';
-import { getUserIdFromRequest } from './_clerk.js';
+import { getUserIdFromRequest, requireAllowedUser } from './_clerk.js';
 
 export const config = { runtime: 'nodejs' };
 
@@ -34,7 +34,10 @@ export default async function handler(req, res) {
   }
 
   if (userId) {
-    return handleAuthed(req, res, redis, userId);
+    // Re-run through the allowlist (sends 403 itself when not invited).
+    const allowedId = await requireAllowedUser(req, res);
+    if (!allowedId) return;
+    return handleAuthed(req, res, redis, allowedId);
   }
 
   if (req.method === 'GET') {

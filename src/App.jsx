@@ -53,6 +53,8 @@ function UserApp({ userId }) {
     }
   }, [foodInitialTab]);
 
+  if (sync.error === 'not_invited') return <NotInvited />;
+
   return (
     <div className="min-h-full flex flex-col max-w-xl mx-auto">
       <header className="sticky top-0 z-10 bg-neutral-50/80 dark:bg-neutral-950/80 backdrop-blur border-b border-neutral-200 dark:border-neutral-800">
@@ -117,6 +119,22 @@ function UserApp({ userId }) {
           })}
         </div>
       </nav>
+    </div>
+  );
+}
+
+function NotInvited() {
+  return (
+    <div className="min-h-full flex items-center justify-center p-6">
+      <div className="max-w-sm w-full bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-6 shadow-sm text-center space-y-4">
+        <h1 className="text-lg font-semibold">Invite only</h1>
+        <p className="text-sm text-neutral-600 dark:text-neutral-300">
+          This account isn't on the invite list yet. Ask the owner to add your email, then sign in again.
+        </p>
+        <div className="flex justify-center">
+          <UserButton afterSignOutUrl="/" />
+        </div>
+      </div>
     </div>
   );
 }

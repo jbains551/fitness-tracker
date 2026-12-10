@@ -1,5 +1,5 @@
 import { generateObject, jsonSchema } from 'ai';
-import { getUserIdFromRequest } from './_clerk.js';
+import { requireAllowedUser } from './_clerk.js';
 import { checkDailyLimit, limitFromEnv, sendLimited } from './_ratelimit.js';
 
 export const config = { runtime: 'nodejs' };
@@ -53,17 +53,8 @@ export default async function handler(req, res) {
     return;
   }
 
-  let userId;
-  try {
-    userId = await getUserIdFromRequest(req);
-  } catch (err) {
-    res.status(500).json({ error: 'auth misconfigured', detail: String(err?.message || err) });
-    return;
-  }
-  if (!userId) {
-    res.status(401).json({ error: 'unauthorized' });
-    return;
-  }
+  const userId = await requireAllowedUser(req, res);
+  if (!userId) return;
 
   const body = req.body ?? {};
   const image = body.image;
